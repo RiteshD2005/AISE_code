@@ -1,0 +1,179 @@
+# Software Requirement Specification (SRS)
+## Project: Centralized Library Management System (LMS)
+
+---
+
+## 1. Introduction
+
+### 1.1 Document Overview
+This document specifies the software requirements for the **Centralized Library Management System (LMS)**. It outlines the functional and non-functional requirements, interfaces, performance metrics, and operational constraints necessary to design, develop, and deploy the system.
+
+### 1.2 Intended Audience
+This specification is intended for:
+*   **Software Engineers & Architects:** For system design and implementation.
+*   **Quality Assurance (QA) Teams:** For generating test plans and validation matrices.
+*   **Project Managers:** For milestone planning, resource allocation, and tracking.
+*   **Stakeholders (Library Administrators/Staff):** For validating business requirements against operational workflows.
+
+### 1.3 Definitions, Acronyms, and Abbreviations
+*   **API:** Application Programming Interface
+*   **CRUD:** Create, Read, Update, Delete
+*   **ISBN:** International Standard Book Number
+*   **LMS:** Library Management System
+*   **RBAC:** Role-Based Access Control
+*   **SRS:** Software Requirement Specification
+*   **UI/UX:** User Interface / User Experience
+
+---
+
+## 2. Purpose
+The primary purpose of the LMS is to modernize and automate the day-to-day operations of an academic or public library. The system replaces manual paper logs and legacy record-keeping software to eliminate human error, streamline circulation processes, maintain an accurate real-time inventory of physical and digital assets, automate fine calculations, and offer self-service capabilities (catalog search, reservations, renewals) to patrons.
+
+---
+
+## 3. Scope
+
+### 3.1 In-Scope
+*   **Authentication & Authorization:** Secure, role-based access for Administrators, Librarians, and Patrons (Students/Faculty/General Public).
+*   **Catalog Management:** Complete lifecycle management of books, periodicals, e-resources, and media files (CRUD operations, barcode/RFID integration support).
+*   **Circulation Management:** Check-out, check-in, renewal workflows, hold/reservation queues, and automated overdue fine calculations.
+*   **Patron Self-Service (OPAC - Online Public Access Catalog):** Advanced multi-criteria search, self-reservations, profile management, and reading history.
+*   **Notification Engine:** Automated alerts via email and SMS for loan confirmations, due date reminders, overdue warnings, and availability of reserved items.
+*   **Reporting & Analytics:** Generation of standard and ad-hoc reports (e.g., most borrowed items, overdue lists, fine collection summaries, inventory loss audits).
+
+### 3.2 Out-of-Scope
+*   Direct processing of physical inter-library shipping/logistics.
+*   Full-text in-platform reading/rendering of DRM-protected third-party vendor eBooks (system will link/handshake via external authentication, not host proprietary reader apps).
+*   In-house cash-register hardware integration (cash fines will be logged manually by the librarian or processed via third-party digital payment gateways).
+
+---
+
+## 4. Functional Requirements
+
+### 4.1 User Authentication & Account Management
+*   **FR-1.1 (Registration):** The system shall allow Librarians/Admins to register new patrons by capturing required details (Full Name, National ID/Student ID, Email, Phone, Address, Membership Tier).
+*   **FR-1.2 (Authentication):** The system shall support secure login via username/email and password, with optional multi-factor authentication (MFA) for administrative roles.
+*   **FR-1.3 (Role-Based Access Control):** 
+    *   *Patron:* View catalog, reserve items, view active loans, view fine balance.
+    *   *Librarian:* Perform circulation actions (issue/return), manage inventory, manage reservations, log manual fine payments.
+    *   *Administrator:* Full system access, including staff account provisioning, system configuration, audit log review, and data export/import.
+*   **FR-1.4 (Password Reset):** The system shall provide a secure, token-based password reset mechanism via email.
+
+### 4.2 Catalog & Inventory Management
+*   **FR-2.1 (Item Registration):** Librarians shall be able to add new catalog items by entering metadata: Title, Author(s), Publisher, Publication Year, Edition, Category/Genre, Shelf Location, and ISBN-10/ISBN-13.
+*   **FR-2.2 (Batch Import):** The system shall allow administrators to import catalog records in bulk using standard CSV, JSON, or MARC21 formats.
+*   **FR-2.3 (Item Status Tracking):** Each physical copy shall have a unique Asset/Barcode ID and a tracked status: `Available`, `Checked Out`, `Reserved`, `In Repair`, or `Lost`.
+*   **FR-2.4 (Catalog Modification):** The system shall allow authorized personnel to update or soft-delete catalog records. Deletion must be blocked if an active loan is tied to the item.
+
+### 4.3 Circulation Engine (Issuance, Returns, Renewals)
+*   **FR-3.1 (Checkout/Issue):** 
+    *   The system shall issue an available item to a patron after verifying that the patron does not exceed their maximum checkout limit (e.g., 5 books) and has no unpaid fines exceeding a configurable threshold (e.g., \$10).
+    *   The system shall associate the item’s unique Barcode ID with the Patron ID and record the checkout timestamp and due date.
+*   **FR-3.2 (Check-in/Return):** 
+    *   The system shall process returned items via barcode scanning, update the copy status to `Available`, and mark the transaction as completed.
+    *   If the return date is past the due date, the system shall automatically calculate the overdue fine based on configured daily rates.
+*   **FR-3.3 (Renewals):** Patrons or librarians shall be able to renew an active loan if:
+    1. The item has not reached the maximum renewal limit (default: 2 times).
+    2. No other patron has placed a hold/reservation on that item.
+*   **FR-3.4 (Holds & Reservations):** 
+    *   Patrons shall be able to place a hold on an item that is currently checked out.
+    *   The system shall maintain a FIFO (First-In, First-Out) hold queue.
+    *   When a reserved item is returned, its status shall change to `Held`, and an automated notification shall be triggered to the next patron in the queue.
+    *   The hold shall expire automatically after a set window (e.g., 48 hours) if not collected.
+
+### 4.4 Fine Management & Billing
+*   **FR-4.1 (Fine Accumulation):** The system shall calculate fines daily via a background batch job for all overdue items at a configurable rate per day.
+*   **FR-4.2 (Payment Processing):** The system shall record payments (partial or full) made by patrons via an online payment gateway (Stripe/PayPal) or recorded manually by a librarian (Cash/Receipt).
+*   **FR-4.3 (Fine Waiver):** Only users with the `Administrator` role shall have the privilege to waive or adjust fines, requiring a mandatory textual justification for auditing.
+
+### 4.5 Search & OPAC (Online Public Access Catalog)
+*   **FR-5.1 (Search Interface):** The system shall provide a search bar supporting keyword searches across Title, Author, Subject, and ISBN.
+*   **FR-5.2 (Faceted Filtering):** Search results must be filterable by Availability, Format (Physical, Audio, Digital), Publication Year range, Language, and Department/Genre.
+*   **FR-5.3 (Availability Indicator):** Search results must clearly state real-time availability (e.g., "3 of 5 copies available") and physical shelf locations (e.g., "Aisle 4, Shelf B").
+
+### 4.6 Reporting & Analytics
+*   **FR-6.1 (Pre-Built Reports):** The system shall provide one-click reports for:
+    *   Overdue items list with borrower contact details.
+    *   Inventory audit report (books marked missing/damaged).
+    *   Revenue report (fines collected, pending fines, waived fines).
+    *   Usage statistics (most borrowed genres, peak circulation hours).
+*   **FR-6.2 (Export Formats):** All reports shall be exportable in CSV, PDF, and XLSX formats.
+
+---
+
+## 5. Non-Functional Requirements
+
+### 5.1 Performance Requirements
+*   **NFR-1.1 (Response Time):** Search queries over an index of up to 500,000 items shall return results in less than 1.5 seconds under normal load.
+*   **NFR-1.2 (Throughput):** The system must handle a concurrent load of at least 500 active users (librarians and patrons) without performance degradation.
+*   **NFR-1.3 (Batch Processing):** Daily automated routines (e.g., fine calculation, overdue notifications) must complete within a 60-minute maintenance window (typically scheduled at 00:00 UTC).
+
+### 5.2 Reliability & Availability
+*   **NFR-2.1 (Uptime):** The system shall maintain an uptime of 99.9% excluding planned maintenance windows.
+*   **NFR-2.2 (Fault Tolerance):** Transactional operations (e.g., issuing multiple books) must be atomic; failure during any intermediate step must trigger a complete rollback to maintain data integrity.
+*   **NFR-2.3 (Data Backup):** Automated daily incremental backups and weekly full backups must be taken, with a Recovery Point Objective (RPO) of 24 hours and a Recovery Time Objective (RTO) of 2 hours.
+
+### 5.3 Security Requirements
+*   **NFR-3.1 (Data Encryption):** 
+    *   All external data in transit must be encrypted using TLS 1.3.
+    *   Sensitive data at rest (user passwords, API keys, patron PII) must be encrypted using AES-256.
+*   **NFR-3.2 (Credential Storage):** Passwords must be hashed using a modern, adaptive algorithm such as Argon2id or bcrypt with an appropriate work factor.
+*   **NFR-3.3 (Audit Logging):** All administrative actions, fine waivers, and role changes must be recorded in an immutable, append-only audit log capturing `Timestamp`, `User ID`, `IP Address`, `Action Type`, and `Old/New Values`.
+*   **NFR-3.4 (Input Sanitization):** All system endpoints must protect against common web vulnerabilities (SQL Injection, Cross-Site Scripting [XSS], Cross-Site Request Forgery [CSRF]) via strict server-side validation and parameterization.
+
+### 5.4 Usability & Accessibility
+*   **NFR-4.1 (Accessibility):** The web-based OPAC interface must comply with WCAG 2.1 Level AA standards.
+*   **NFR-4.2 (Responsive Design):** The user interface must be fully responsive, supporting desktop displays, tablets, and smartphones (minimum viewport: 360px width).
+*   **NFR-4.3 (Learnability):** A newly onboarded librarian should be able to perform checkout and check-in workflows with less than 30 minutes of training.
+
+### 5.5 Maintainability & Scalability
+*   **NFR-5.1 (Modularity):** The system shall be architected with clear separation of concerns (e.g., modular monolith or microservices architecture separating Auth, Circulation, Catalog, and Notification domains).
+*   **NFR-5.2 (Horizontal Scalability):** The application tier must be stateless to allow horizontal auto-scaling behind a load balancer during peak traffic periods.
+
+---
+
+## 6. Hardware and Software Requirements
+
+### 6.1 Server-Side Requirements
+*   **Hardware (Production Minimum - scalable based on tenant size):**
+    *   **CPU:** Quad-core 2.4 GHz or higher (x86_64 or ARM64)
+    *   **RAM:** 16 GB minimum
+    *   **Storage:** 200 GB SSD (Enterprise NVMe recommended for database hosting)
+    *   **Network:** 1 Gbps redundant network interface
+*   **Software Stack:**
+    *   **Operating System:** Enterprise Linux (e.g., Ubuntu Server 22.04 LTS, RHEL 9)
+    *   **Web/Application Server:** Nginx (Reverse Proxy) + Node.js / Python (Django/FastAPI) / Java (Spring Boot) / .NET Core runtime
+    *   **Database Management System:** Relational Database (PostgreSQL 14+ or MySQL 8.0+)
+    *   **In-Memory Cache:** Redis 7+ (for session management and query caching)
+    *   **Containerization:** Docker Engine & Docker Compose / Kubernetes (for production deployment)
+
+### 6.2 Client-Side Requirements
+*   **Hardware:**
+    *   Any standard desktop, laptop, tablet, or smartphone.
+    *   **Librarian Stations:** Barcode scanner (USB or Bluetooth, keyboard-wedge profile) and standard desktop receipt/slip printer.
+*   **Software:**
+    *   Modern web browser supporting ES6 and HTML5: Google Chrome (v100+), Mozilla Firefox (v100+), Apple Safari (v15+), or Microsoft Edge (v100+).
+
+---
+
+## 7. System Constraints
+
+*   **Barcode/RFID Standard:** The system must interface exclusively with barcode symbologies (Code 128, Code 39) and ISO 28560-compliant RFID chips for library items.
+*   **Budget & Open-Source Preference:** System architecture must prioritize open-source software libraries, databases, and frameworks to minimize software licensing overheads.
+*   **Regulatory Compliance:** System storage and handling of patron data must strictly comply with regional data privacy laws (e.g., GDPR, FERPA for educational institutions).
+*   **Connectivity Constraints:** While optimized for cloud deployment, critical circulation workflows must offer local caching or a degraded operational mode to temporarily handle brief local network outages without data loss.
+
+---
+
+## 8. Assumptions and Dependencies
+
+### 8.1 Assumptions
+*   All library items (books, CDs, journals) will have a pre-printed, scannable barcode label affixed before entering circulation.
+*   Patrons possess a reliable email address or mobile phone number capable of receiving automated system notices.
+*   Library staff have basic computer literacy, access to high-speed internet, and hardware barcode scanners configured to input standard string streams.
+
+### 8.2 Dependencies
+*   **Third-Party Communication APIs:** System notification delivery relies on external mail delivery services (e.g., SendGrid, AWS SES) and SMS gateways (e.g., Twilio).
+*   **Payment Gateway Provider:** Online fine payment relies on third-party payment processor availability (e.g., Stripe, PayPal).
+*   **Metadata Services:** Auto-filling book details via ISBN lookup depends on external book registries (e.g., Google Books API, Open Library API).
+*   **Network Infrastructure:** Dependable LAN/WAN infrastructure provided by the host institution.
